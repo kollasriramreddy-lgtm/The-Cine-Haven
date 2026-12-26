@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+data/submissions.json
+data/site-media.json
+public/uploads/
+*.log
+.DS_Store

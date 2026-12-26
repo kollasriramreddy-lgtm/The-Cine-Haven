@@ -1,0 +1,155 @@
+<%- include('../partials/header') %>
+
+<section class="section section-hero">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow"><%= business.subtitle %></p>
+      <%
+        const titleParts = business.heroTitle.split('Your Celebration');
+      %>
+      <h1>
+        <% if (titleParts.length > 1) { %>
+          <%= titleParts[0] %><span class="gold-text">Your Celebration</span><%= titleParts[1] %>
+        <% } else { %>
+          <%= business.heroTitle %>
+        <% } %>
+      </h1>
+      <p class="lead"><%= business.heroSubtitle %></p>
+      <div class="actions">
+        <a href="/theater" class="btn">Book Theatres</a>
+        <a href="/photoshoot" class="btn btn-outline">Book Photoshoot</a>
+      </div>
+    </div>
+
+    <div class="hero-media">
+      <div class="hero-frame">
+        <% const activeHeroImg = (typeof heroImageUrl === 'string' && heroImageUrl) ? heroImageUrl : (theaters[0] && theaters[0].images[0]) || business.assets.aboutImageUrl; %>
+        <% if (activeHeroImg) { %>
+          <img src="<%= activeHeroImg %>" alt="<%= business.name %>" class="hero-img">
+        <% } %>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-muted">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">What we offer</p>
+      <h2>Awesome theatres</h2>
+      <p class="lead">Presentations &amp; Screenings, Exclusively Yours.</p>
+    </div>
+
+    <div class="grid-3">
+      <% theaters.forEach((theater, idx) => { %>
+        <article class="card card-hover <%= idx === 2 ? 'card-featured' : '' %>">
+          <% if (theater.images[0]) { %>
+            <div class="card-img-wrap">
+              <img src="<%= theater.images[0] %>" alt="<%= theater.name %>" class="card-img">
+            </div>
+          <% } %>
+          <div class="card-body">
+            <div class="price-row">
+              <h3><%= theater.name %></h3>
+              <p class="price">₹<%= theater.priceInr.toLocaleString('en-IN') %></p>
+            </div>
+            <div class="meta-badges">
+              <span class="badge-subtle">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <%= theater.capacityLabel %>
+              </span>
+              <span class="badge-subtle">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                90 &amp; 180 Mins Slots
+              </span>
+              <span class="badge-subtle">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+                Menu Available
+              </span>
+            </div>
+            <p class="includes-text"><strong>Includes:</strong> <%= theater.includes.join(', ') %></p>
+            <div class="actions">
+              <a href="/book?type=theater&amp;item=<%= theater.slug %>&amp;slot=combo" class="btn btn-sm">Book Full Combo</a>
+              <a href="/theater#<%= theater.slug %>" class="btn btn-outline btn-sm">View Slots</a>
+            </div>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="card card-body why-panel">
+      <div>
+        <h2><%= about.whyTitle %></h2>
+        <p class="lead" style="margin-top: 0.75rem;"><%= about.whySubtitle %></p>
+        <div class="actions">
+          <a href="/about" class="btn btn-outline">Discover more</a>
+        </div>
+      </div>
+      <ul class="pill-list">
+        <% about.highlights.forEach((item) => { %>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+            <%= item %>
+          </li>
+        <% }) %>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="section section-muted">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Testimonials</p>
+      <h2>Our Happy Customers</h2>
+      <p class="lead">Loved by everyone who celebrates with us!</p>
+    </div>
+
+    <div class="grid-3">
+      <% testimonials.forEach((t) => { %>
+        <blockquote class="card card-hover card-body quote-card">
+          <div>
+            <div class="quote-stars" aria-hidden="true">★★★★★</div>
+            <p class="quote-text" style="margin-top: 0.7rem;">&ldquo;<%= t.quote %>&rdquo;</p>
+          </div>
+          <footer class="quote-author">
+            <span class="quote-avatar" aria-hidden="true"><%= t.name.charAt(0) %></span>
+            <div>
+              <strong><%= t.name %></strong>
+              <span><%= t.location %></span>
+            </div>
+          </footer>
+        </blockquote>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container contact-cta-grid">
+    <div>
+      <h2>Send us a message</h2>
+      <p class="lead" style="margin-top: 0.65rem;"><%= business.address.lines.join(' ') %></p>
+      <p style="margin-top: 0.9rem;"><a href="tel:<%= business.phone %>"><%= business.phoneFormatted %></a> &bull; <a href="mailto:<%= business.email %>"><%= business.email %></a></p>
+    </div>
+
+    <div class="form-glass-card">
+      <form data-api-form="/api/contact" class="stack-form">
+        <div class="form-row-2">
+          <input type="text" name="name" placeholder="Name" required>
+          <input type="tel" name="phone" placeholder="Phone number" required>
+        </div>
+        <input type="email" name="email" placeholder="Email" required>
+        <textarea name="message" rows="4" placeholder="Message" required></textarea>
+        <button type="submit" class="btn">Send</button>
+      </form>
+      <p class="form-status" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0D0D0F">
+  <title><%= pageTitle %></title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="admin-body">
+  <% if (business.assets.logoLight) { %>
+    <div class="bg-logo-layer" aria-hidden="true">
+      <div class="bg-logo-glow"></div>
+      <img src="<%= business.assets.logoLight %>" alt="" class="bg-logo-img" style="opacity: 0.055;">
+    </div>
+  <% } %>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="/admin" class="brand">
+        <% if (business.assets.logoLight) { %>
+          <img src="<%= business.assets.logoLight %>" alt="<%= business.name %>" class="brand-logo">
+        <% } %>
+        <span><%= business.name %></span>
+        <span class="admin-badge">Admin</span>
+      </a>
+
+      <nav class="admin-tabs" role="tablist" aria-label="Admin sections">
+        <button type="button" class="admin-tab is-active" data-tab="bookings" role="tab" aria-selected="true">Bookings</button>
+        <button type="button" class="admin-tab" data-tab="previews" role="tab" aria-selected="false">Preview Pictures</button>
+        <button type="button" class="admin-tab" data-tab="gallery" role="tab" aria-selected="false">Gallery</button>
+        <button type="button" class="admin-tab" data-tab="messages" role="tab" aria-selected="false">Messages</button>
+      </nav>
+
+      <div class="header-actions">
+        <a href="/" class="btn btn-outline btn-sm" target="_blank" rel="noopener">View Site</a>
+        <form action="/admin/logout" method="POST" style="margin: 0;">
+          <button type="submit" class="btn btn-sm">Logout</button>
+        </form>
+      </div>
+    </div>
+  </header>
+
+  <main class="site-main admin-main">
+    <div class="container">
+      <!-- KPI Row -->
+      <section class="admin-kpi-grid" aria-label="Overview stats">
+        <div class="card card-body admin-kpi">
+          <span class="muted">Total Bookings</span>
+          <strong class="gold-text" id="kpi-total-bookings"><%= bookings.length %></strong>
+        </div>
+        <div class="card card-body admin-kpi">
+          <span class="muted">Pending</span>
+          <strong id="kpi-pending-bookings"><%= bookings.filter(b => b.status === 'pending').length %></strong>
+        </div>
+        <div class="card card-body admin-kpi">
+          <span class="muted">Confirmed</span>
+          <strong class="admin-kpi-success" id="kpi-confirmed-bookings"><%= bookings.filter(b => b.status === 'confirmed').length %></strong>
+        </div>
+        <div class="card card-body admin-kpi">
+          <span class="muted">Messages</span>
+          <strong id="kpi-messages"><%= contacts.length %></strong>
+        </div>
+        <div class="card card-body admin-kpi">
+          <span class="muted">Gallery Photos</span>
+          <strong id="kpi-gallery"><%= media.galleryImages.length %></strong>
+        </div>
+      </section>
+
+      <!-- Mobile Tabs Fallback -->
+      <div class="admin-tabs-mobile" aria-label="Admin sections mobile">
+        <button type="button" class="admin-tab is-active" data-tab="bookings">Bookings</button>
+        <button type="button" class="admin-tab" data-tab="previews">Preview Pictures</button>
+        <button type="button" class="admin-tab" data-tab="gallery">Gallery</button>
+        <button type="button" class="admin-tab" data-tab="messages">Messages</button>
+      </div>
+
+      <!-- TAB 1: Bookings -->
+      <section class="admin-panel is-active" id="panel-bookings">
+        <div class="section-head-row" style="margin-bottom: 1.25rem;">
+          <div>
+            <h2>Manage <span class="gold-text">Bookings</span></h2>
+            <p class="muted" style="margin-top: 0.25rem;">Review requests, update booking status, or delete entries.</p>
+          </div>
+          <div class="admin-toolbar">
+            <input type="search" id="booking-search" placeholder="Search name, ref, phone, email..." class="admin-search">
+            <div class="filter-pills" id="booking-status-filters">
+              <button type="button" class="filter-pill is-active" data-status="all">All</button>
+              <button type="button" class="filter-pill" data-status="pending">Pending</button>
+              <button type="button" class="filter-pill" data-status="confirmed">Confirmed</button>
+              <button type="button" class="filter-pill" data-status="completed">Completed</button>
+              <button type="button" class="filter-pill" data-status="cancelled">Cancelled</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="bookings-list" class="admin-bookings-list"></div>
+      </section>
+
+      <!-- TAB 2: Preview Pictures -->
+      <section class="admin-panel" id="panel-previews">
+        <div class="section-head" style="margin-bottom: 1.5rem;">
+          <h2>Preview <span class="gold-text">Pictures</span></h2>
+          <p class="muted">Changes apply immediately on the live website. Upload a file from your device or paste an image URL.</p>
+        </div>
+
+        <h3 class="admin-subheading">Home Hero &amp; About Us</h3>
+        <div class="grid-2" id="core-previews-grid"></div>
+
+        <h3 class="admin-subheading" style="margin-top: 2.25rem;">Theater Preview &amp; Photos</h3>
+        <div class="stack-list" id="theater-previews-list"></div>
+
+        <h3 class="admin-subheading" style="margin-top: 2.25rem;">Photoshoot Package Previews</h3>
+        <div class="grid-3" id="package-previews-grid"></div>
+      </section>
+
+      <!-- TAB 3: Gallery Images -->
+      <section class="admin-panel" id="panel-gallery">
+        <div class="section-head" style="margin-bottom: 1.5rem;">
+          <h2>Gallery <span class="gold-text">Images</span></h2>
+          <p class="muted">Add new photos (upload one or multiple files, or paste URLs), reorder, or delete any image from the Baby Photoshoot gallery.</p>
+        </div>
+
+        <div class="form-glass-card admin-add-bar">
+          <div class="admin-add-url-row">
+            <input type="url" id="gallery-url-input" placeholder="Paste image URL (https://...)">
+            <button type="button" class="btn" id="gallery-add-url-btn">Add URL</button>
+          </div>
+          <label class="btn btn-outline admin-upload-label">
+            <span>Upload Photo(s)</span>
+            <input type="file" id="gallery-file-input" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden>
+          </label>
+        </div>
+
+        <div class="admin-gallery-grid" id="admin-gallery-grid"></div>
+      </section>
+
+      <!-- TAB 4: Messages & Subscribers -->
+      <section class="admin-panel" id="panel-messages">
+        <div class="grid-2">
+          <div>
+            <h2 style="margin-bottom: 1rem;">Contact <span class="gold-text">Messages</span></h2>
+            <div id="contacts-list" class="stack-list"></div>
+          </div>
+          <div>
+            <h2 style="margin-bottom: 1rem;">Newsletter <span class="gold-text">Subscribers</span></h2>
+            <div class="card card-body">
+              <div id="newsletter-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="admin-toast" id="admin-toast" role="status" aria-live="polite"></div>
+
+  <script type="application/json" id="admin-initial-data"><%- JSON.stringify({ bookings, contacts, newsletter, media, theaters, packages }) %></script>
+  <script src="/js/admin.js" defer></script>
+</body>
+</html>

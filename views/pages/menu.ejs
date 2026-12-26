@@ -1,0 +1,49 @@
+<%- include('../partials/header') %>
+
+<section class="section section-hero">
+  <div class="container">
+    <div class="section-head-row">
+      <div class="section-head" style="margin-bottom: 0;">
+        <p class="eyebrow"><%= business.subtitle %></p>
+        <h1>Food &amp; Beverage <span class="gold-text">Menu</span></h1>
+        <p class="lead"><%= business.address.menuShortAddress %> &bull; <%= business.phoneFormatted %></p>
+      </div>
+      <a href="<%= business.assets.menuPdfUrl %>" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+        Open Original Menu PDF
+      </a>
+    </div>
+
+    <div class="grid-2">
+      <% categories.forEach((cat) => { %>
+        <article class="card card-hover card-body">
+          <div class="card-title-row">
+            <span class="icon-box" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+            </span>
+            <h2><%= cat.title %></h2>
+          </div>
+          <table class="menu-table">
+            <tbody>
+              <% cat.items.forEach((item) => { %>
+                <tr>
+                  <td><%= item.name %></td>
+                  <td class="menu-price">
+                    <% if (item.variants && item.variants.length) { %>
+                      <%= item.variants.map((v) => `${v.label}: ₹${v.priceInr}`).join(' / ') %>
+                    <% } else if (typeof item.priceInr === 'number') { %>
+                      ₹<%= item.priceInr %>
+                    <% } else { %>
+                      <span class="muted"><%= item.note || 'Price on request' %></span>
+                    <% } %>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </article>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

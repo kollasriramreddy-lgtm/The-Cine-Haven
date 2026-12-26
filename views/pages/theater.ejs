@@ -1,0 +1,76 @@
+<%- include('../partials/header') %>
+
+<section class="section section-hero">
+  <div class="container">
+    <div class="section-head-row">
+      <div class="section-head" style="margin-bottom: 0;">
+        <p class="eyebrow">What we offer</p>
+        <h1>Awesome <span class="gold-text">theatres</span></h1>
+        <p class="lead">Presentations &amp; Screenings, Exclusively Yours.</p>
+      </div>
+      <a href="/menu" class="btn btn-outline">View Food &amp; Beverage Menu</a>
+    </div>
+
+    <div class="stack-list">
+      <% theaters.forEach((theater, idx) => { %>
+        <article id="<%= theater.slug %>" class="card card-hover split-card <%= idx === 2 ? 'card-featured' : '' %>">
+          <div class="split-media">
+            <% if (theater.images[0]) { %>
+              <img src="<%= theater.images[0] %>" alt="<%= theater.name %>" class="card-img">
+            <% } %>
+          </div>
+          <div class="card-body">
+            <div class="price-row">
+              <h2><%= theater.name %></h2>
+              <p class="price">₹<%= theater.priceInr.toLocaleString('en-IN') %></p>
+            </div>
+
+            <div class="meta-badges">
+              <span class="badge-subtle">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <%= theater.capacityLabel %>
+              </span>
+              <span class="badge-subtle">90 Mins Slots</span>
+              <span class="badge-subtle">180 Mins Slots</span>
+              <span class="badge-subtle">Menu Available</span>
+            </div>
+
+            <p class="includes-text"><strong>Includes:</strong> <%= theater.includes.join(', ') %></p>
+
+            <div class="slot-group">
+              <h3 class="slot-group-title">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                90 Mins Timeslots
+              </h3>
+              <ul class="slot-list">
+                <% theater.slots90Mins.forEach((s) => { %>
+                  <li><%= s.label %></li>
+                <% }) %>
+              </ul>
+            </div>
+
+            <div class="slot-group">
+              <h3 class="slot-group-title">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                180 Mins Timeslots
+              </h3>
+              <ul class="slot-list">
+                <% theater.slots180Mins.forEach((s) => { %>
+                  <li><%= s.label %></li>
+                <% }) %>
+              </ul>
+            </div>
+
+            <div class="actions">
+              <a href="/book?type=theater&amp;item=<%= theater.slug %>&amp;slot=combo" class="btn">Book Full Combo</a>
+              <a href="/book?type=theater&amp;item=<%= theater.slug %>&amp;slot=90mins" class="btn btn-outline">Book 90 Mins</a>
+              <a href="/book?type=theater&amp;item=<%= theater.slug %>&amp;slot=180mins" class="btn btn-outline">Book 180 Mins</a>
+            </div>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

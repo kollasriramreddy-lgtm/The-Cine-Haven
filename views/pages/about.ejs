@@ -1,0 +1,65 @@
+<%- include('../partials/header') %>
+
+<section class="section section-hero">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Our history</p>
+      <h1><%= about.headline %></h1>
+      <p class="lead"><%= about.subheadline %></p>
+      <div class="actions">
+        <a href="/theater" class="btn">Book the Theater</a>
+      </div>
+    </div>
+
+    <div class="card split-card about-block">
+      <div class="card-body">
+        <h2 class="gold-text"><%= about.historyTitle %></h2>
+        <% about.paragraphs.forEach((p) => { %>
+          <p style="margin-top: 1rem;"><%= p %></p>
+        <% }) %>
+      </div>
+      <% if (business.assets.aboutImageUrl) { %>
+        <div class="split-media">
+          <img src="<%= business.assets.aboutImageUrl %>" alt="The Cine Haven interior" class="card-img">
+        </div>
+      <% } %>
+    </div>
+  </div>
+</section>
+
+<section class="section section-muted">
+  <div class="container grid-3">
+    <article class="card card-hover card-body">
+      <div class="card-title-row">
+        <span class="icon-box" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </span>
+        <h2><%= about.valuesTitle %></h2>
+      </div>
+      <p style="color: var(--text-primary); font-weight: 600;"><%= about.valuesSubtitle %></p>
+      <p><%= about.valuesDetail %></p>
+    </article>
+
+    <article class="card card-hover card-body">
+      <div class="card-title-row">
+        <span class="icon-box" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        </span>
+        <h2>Vision</h2>
+      </div>
+      <p><%= about.vision %></p>
+    </article>
+
+    <article class="card card-hover card-body">
+      <div class="card-title-row">
+        <span class="icon-box" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+        </span>
+        <h2>Mission</h2>
+      </div>
+      <p><%= about.mission %></p>
+    </article>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

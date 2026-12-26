@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0D0D0F">
+  <title><%= pageTitle %></title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="admin-body">
+  <% if (business.assets.logoLight) { %>
+    <div class="bg-logo-layer" aria-hidden="true">
+      <div class="bg-logo-glow"></div>
+      <img src="<%= business.assets.logoLight %>" alt="" class="bg-logo-img" style="opacity: 0.08;">
+    </div>
+  <% } %>
+
+  <main class="admin-login-wrap">
+    <div class="form-glass-card admin-login-card">
+      <div class="admin-login-brand">
+        <% if (business.assets.logoLight) { %>
+          <img src="<%= business.assets.logoLight %>" alt="<%= business.name %>" class="brand-logo">
+        <% } %>
+        <span class="eyebrow" style="margin-bottom: 0;">Admin Portal</span>
+      </div>
+      <h1>Sign in to <span class="gold-text"><%= business.name %></span></h1>
+      <p class="lead" style="margin-top: 0.5rem;">Manage bookings, preview pictures, gallery photos, and customer messages.</p>
+
+      <% if (error) { %>
+        <div class="admin-alert is-error" role="alert"><%= error %></div>
+      <% } %>
+
+      <form action="/admin/login" method="POST" class="stack-form" style="margin-top: 1.5rem;">
+        <label>
+          Username
+          <input type="text" name="username" placeholder="admin" autocomplete="username" required autofocus>
+        </label>
+        <label>
+          Password
+          <input type="password" name="password" placeholder="Enter admin password" autocomplete="current-password" required>
+        </label>
+        <button type="submit" class="btn" style="width: 100%; margin-top: 0.35rem;">Sign In</button>
+      </form>
+
+      <p class="admin-login-hint">
+        Default dev credentials: <code>admin</code> / <code>cinehaven123</code> (override with <code>ADMIN_USERNAME</code> &amp; <code>ADMIN_PASSWORD</code> in <code>.env</code>).
+      </p>
+
+      <div style="margin-top: 1.25rem; text-align: center;">
+        <a href="/" class="btn btn-outline btn-sm">&larr; Back to Main Website</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

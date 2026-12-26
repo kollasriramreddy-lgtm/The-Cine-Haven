@@ -1,0 +1,45 @@
+<%- include('../partials/header') %>
+
+<section class="section section-hero">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Enhancements</p>
+      <h1><span class="gold-text">Add-Ons</span></h1>
+      <p class="lead"><%= intro %></p>
+    </div>
+
+    <div class="grid-2">
+      <% categories.forEach((cat) => { %>
+        <article class="card card-hover card-body">
+          <div class="card-title-row">
+            <span class="icon-box" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </span>
+            <h2><%= cat.title %></h2>
+          </div>
+          <ul class="feature-list">
+            <% cat.items.forEach((item) => { %>
+              <li>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>
+                  <%= item.name %>
+                  <% if (typeof item.priceInr === 'number') { %>
+                    — <strong class="gold-text">₹<%= item.priceInr.toLocaleString('en-IN') %></strong>
+                  <% } else { %>
+                    <span class="muted">(price on request)</span>
+                  <% } %>
+                </span>
+              </li>
+            <% }) %>
+          </ul>
+        </article>
+      <% }) %>
+    </div>
+
+    <div class="actions" style="margin-top: 2rem;">
+      <a href="/book" class="btn">Include Add-Ons in a Booking</a>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

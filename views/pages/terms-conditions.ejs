@@ -1,0 +1,29 @@
+<%- include('../partials/header') %>
+
+<section class="section section-hero">
+  <div class="container narrow">
+    <div class="section-head">
+      <p class="eyebrow">Policies</p>
+      <h1>Terms &amp; <span class="gold-text">Conditions</span></h1>
+      <p class="lead"><%= intro %></p>
+    </div>
+
+    <div class="terms-list">
+      <% sections.forEach((sec, idx) => { %>
+        <article class="card card-hover card-body terms-card">
+          <span class="terms-index"><%= String(idx + 1).padStart(2, '0') %></span>
+          <div>
+            <h2><%= sec.title %></h2>
+            <ul>
+              <% sec.points.forEach((pt) => { %>
+                <li><%= pt %></li>
+              <% }) %>
+            </ul>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

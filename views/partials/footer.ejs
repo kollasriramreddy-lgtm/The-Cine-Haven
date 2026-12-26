@@ -1,0 +1,42 @@
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <div class="brand footer-brand">
+          <% if (business.assets.logoLight) { %>
+            <img src="<%= business.assets.logoLight %>" alt="<%= business.name %>" class="brand-logo">
+          <% } %>
+          <span><%= business.name %></span>
+        </div>
+        <h3>Get in touch</h3>
+        <p><%= business.address.lines.join(' ') %></p>
+        <p>Email: <a href="mailto:<%= business.email %>"><%= business.email %></a></p>
+        <p>Phone: <a href="tel:<%= business.phone %>"><%= business.phoneFormatted %></a></p>
+        <p>Social: <%= business.socialHandle %></p>
+      </div>
+      <div>
+        <h3>Quick links</h3>
+        <ul class="footer-links">
+          <% navItems.forEach((item) => { %>
+            <li><a href="<%= item.href %>"><%= item.label %></a></li>
+          <% }) %>
+        </ul>
+      </div>
+      <div>
+        <h3>Newsletter</h3>
+        <p>Stay updated with our latest offers!</p>
+        <form data-api-form="/api/newsletter" class="inline-form">
+          <input type="email" name="email" placeholder="Your email" required>
+          <button type="submit" class="btn">Submit</button>
+        </form>
+        <p class="form-status" aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>Copyright &copy; <%= year %> <%= business.name %>. All rights reserved.</p>
+      <p><a href="/admin">Admin Portal</a></p>
+    </div>
+  </footer>
+  <script src="/js/main.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<%- include('../partials/header') %>
+
+<section class="section section-hero">
+  <div class="container narrow">
+    <div class="section-head">
+      <p class="eyebrow">Reservation</p>
+      <h1>Book Your <span class="gold-text">Experience</span></h1>
+      <p class="lead">Select a theater or photoshoot package and submit your booking request.</p>
+    </div>
+
+    <div class="form-glass-card">
+      <form data-api-form="/api/bookings" class="stack-form" id="booking-form">
+        <div class="form-row-2">
+          <label>
+            Booking Type
+            <select name="bookingType" id="bookingType" required>
+              <option value="theater" <%= preselectedType === 'theater' ? 'selected' : '' %>>Private Theater</option>
+              <option value="photoshoot" <%= preselectedType === 'photoshoot' ? 'selected' : '' %>>Baby / Maternity Photoshoot</option>
+            </select>
+          </label>
+
+          <label>
+            Select Theater / Package
+            <select name="itemSlug" id="itemSlug" required>
+              <optgroup label="Theaters">
+                <% theaters.forEach((t) => { %>
+                  <option value="<%= t.slug %>" data-type="theater" <%= preselectedItem === t.slug ? 'selected' : '' %>>
+                    <%= t.name %> — ₹<%= t.priceInr.toLocaleString('en-IN') %>
+                  </option>
+                <% }) %>
+              </optgroup>
+              <optgroup label="Photoshoot Packages">
+                <% packages.forEach((p) => { %>
+                  <option value="<%= p.slug %>" data-type="photoshoot" <%= preselectedItem === p.slug ? 'selected' : '' %>>
+                    <%= p.name %> — ₹<%= p.priceInr.toLocaleString('en-IN') %>
+                  </option>
+                <% }) %>
+              </optgroup>
+            </select>
+          </label>
+        </div>
+
+        <div class="form-row-2">
+          <label id="slot-type-wrap">
+            Slot Type (for Theater bookings)
+            <select name="slotType" id="slotType">
+              <option value="combo" <%= preselectedSlot === 'combo' ? 'selected' : '' %>>Full Combo</option>
+              <option value="90mins" <%= preselectedSlot === '90mins' ? 'selected' : '' %>>90 Mins</option>
+              <option value="180mins" <%= preselectedSlot === '180mins' ? 'selected' : '' %>>180 Mins</option>
+            </select>
+          </label>
+
+          <label>
+            Preferred Date
+            <input type="date" name="preferredDate" id="preferredDate" required>
+          </label>
+        </div>
+
+        <div class="slot-picker-panel" id="slot-picker-panel">
+          <div class="slot-picker-head">
+            <span class="slot-picker-label">Preferred Time Slot</span>
+            <span class="slot-duration-pill" id="slot-duration-pill" aria-live="polite">90 Mins</span>
+          </div>
+
+          <div id="preset-slots-wrap" class="preset-slots-wrap">
+            <p class="slot-sublabel" id="preset-slots-label">Available Theater Slots</p>
+            <div class="preset-slots-grid" id="preset-slots-grid" role="group" aria-label="Available theater time slots"></div>
+          </div>
+
+          <div class="form-row-2 slot-controls-row">
+            <label>
+              <span id="auto-slot-label">Automated Time Slots</span>
+              <select name="timeSlot" id="timeSlot" required></select>
+            </label>
+
+            <label>
+              Custom Start Time (Optional)
+              <input type="time" id="customStartTime" step="900">
+            </label>
+          </div>
+
+          <div class="slot-summary" id="slot-summary" aria-live="polite">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span id="slot-summary-text">Select a start time to calculate the end time automatically.</span>
+          </div>
+        </div>
+
+        <label>
+          Occasion
+          <input type="text" name="occasion" placeholder="Birthday, Anniversary, Proposal, Baby Shoot...">
+        </label>
+
+        <fieldset>
+          <legend>Optional Add-Ons</legend>
+          <% addonCategories.forEach((cat) => { %>
+            <div class="addon-fieldset-group">
+              <p class="addon-fieldset-label"><%= cat.title %></p>
+              <% cat.items.forEach((item) => { %>
+                <label class="checkbox-row">
+                  <input type="checkbox" name="addons" value="<%= item.name %>">
+                  <span><%= item.name %></span>
+                </label>
+              <% }) %>
+            </div>
+          <% }) %>
+        </fieldset>
+
+        <div class="form-row-2">
+          <input type="text" name="customerName" placeholder="Full Name" required>
+          <input type="tel" name="phone" placeholder="Phone Number" required>
+        </div>
+        <input type="email" name="email" placeholder="Email Address" required>
+        <textarea name="notes" rows="3" placeholder="Special requests or movie title"></textarea>
+
+        <button type="submit" class="btn">Submit Booking Request</button>
+      </form>
+      <p class="form-status" aria-live="polite"></p>
+    </div>
+    <script type="application/json" id="booking-slot-data"><%- JSON.stringify({ theaters, packages }) %></script>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

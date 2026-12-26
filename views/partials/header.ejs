@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0D0D0F">
+  <title><%= pageTitle %></title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/base.css">
+</head>
+<body>
+  <% if (business.assets.logoLight) { %>
+    <div class="bg-logo-layer" id="bg-logo-layer" aria-hidden="true">
+      <div class="bg-logo-glow"></div>
+      <img src="<%= business.assets.logoLight %>" alt="" class="bg-logo-img" id="bg-logo-img" decoding="async">
+    </div>
+  <% } %>
+  <header class="site-header">
+    <div class="header-inner" id="site-navbar">
+      <a href="/" class="brand">
+        <% if (business.assets.logoLight) { %>
+          <img src="<%= business.assets.logoLight %>" alt="<%= business.name %>" class="brand-logo">
+        <% } %>
+        <span><%= business.name %></span>
+      </a>
+
+      <nav class="main-nav" id="primary-nav" aria-label="Primary navigation">
+        <% navItems.forEach((item) => { %>
+          <a href="<%= item.href %>" class="<%= currentPath === item.href ? 'active' : '' %>">
+            <%= item.label %>
+          </a>
+        <% }) %>
+      </nav>
+
+      <div class="header-actions">
+        <a href="/admin" class="header-admin-link" title="Admin Panel">Admin</a>
+        <a href="/book" class="btn header-cta">Book Now</a>
+        <button
+          type="button"
+          class="nav-toggle"
+          id="nav-toggle"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+          aria-label="Toggle navigation menu"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main class="site-main">

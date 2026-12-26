@@ -1,0 +1,72 @@
+<%- include('../partials/header') %>
+
+<section class="section section-hero">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Studio</p>
+      <h1><%= hero.title %></h1>
+      <p class="lead"><%= hero.subtitle %></p>
+    </div>
+
+    <div class="grid-3">
+      <% packages.forEach((pkg) => { %>
+        <article class="card card-hover">
+          <% if (pkg.image) { %>
+            <div class="card-img-wrap">
+              <img src="<%= pkg.image %>" alt="<%= pkg.name %>" class="card-img">
+            </div>
+          <% } %>
+          <div class="card-body">
+            <div class="price-row">
+              <h2><%= pkg.name %></h2>
+              <p class="price">₹<%= pkg.priceInr.toLocaleString('en-IN') %></p>
+            </div>
+            <ul class="feature-list">
+              <li>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                <%= pkg.durationLabel %>
+              </li>
+              <li>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                <%= pkg.themesCount %>
+              </li>
+              <li>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                <%= pkg.familyPortraits %>
+              </li>
+              <% pkg.extras.forEach((extra) => { %>
+                <li>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                  <%= extra %>
+                </li>
+              <% }) %>
+              <li>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                Extra Hour – ₹<%= pkg.extraHourPriceInr.toLocaleString('en-IN') %>
+              </li>
+            </ul>
+            <a href="/book?type=photoshoot&amp;item=<%= pkg.slug %>" class="btn" style="width: 100%;">Book Now</a>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<section class="section section-muted">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Portfolio</p>
+      <h2>Gallery</h2>
+    </div>
+    <div class="grid-gallery">
+      <% gallery.forEach((url, idx) => { %>
+        <div class="gallery-tile">
+          <img src="<%= url %>" alt="Baby photoshoot sample <%= idx + 1 %>" loading="lazy">
+        </div>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>
