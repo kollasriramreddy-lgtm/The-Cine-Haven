@@ -2,8 +2,10 @@ import 'dotenv/config';
 import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { PRIMARY_NAV } from './data/business.js';
+import { getUserSession } from './lib/auth.js';
 import { getEffectiveBusinessInfo, SHARED_UPLOADS_DIR } from './lib/siteConfig.js';
 import { apiRouter } from './routes/api.js';
+import { authRouter } from './routes/auth.js';
 import { pagesRouter } from './routes/pages.js';
 
 const ROOT_DIR = process.cwd();
@@ -26,6 +28,7 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
     res.locals.currentPath = req.path;
     res.locals.year = new Date().getFullYear();
     res.locals.adminUrl = (process.env.ADMIN_URL || 'http://localhost:3001').replace(/\/+$/, '');
+    res.locals.currentUser = getUserSession(req);
     next();
   } catch (err) {
     next(err);
@@ -33,6 +36,7 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
 });
 
 app.use('/api', apiRouter);
+app.use('/', authRouter);
 app.use('/', pagesRouter);
 
 app.use((req: Request, res: Response) => {

@@ -35,6 +35,19 @@
       </nav>
 
       <div class="header-actions">
+        <% if (currentUser) { %>
+          <div class="user-pill" title="<%= currentUser.email %>">
+            <% if (currentUser.picture) { %>
+              <img src="<%= currentUser.picture %>" alt="<%= currentUser.name %>" class="user-pill-avatar" referrerpolicy="no-referrer">
+            <% } else { %>
+              <span class="user-pill-initial" aria-hidden="true"><%= currentUser.givenName.charAt(0) %></span>
+            <% } %>
+            <span class="user-pill-name"><%= currentUser.givenName %></span>
+            <a href="/logout" class="user-pill-logout" title="Sign out">Logout</a>
+          </div>
+        <% } else { %>
+          <a href="/login" class="header-admin-link header-login-link" title="Sign in with Google">Sign In</a>
+        <% } %>
         <a href="<%= adminUrl %>" class="header-admin-link" title="Admin Panel" rel="noopener">Admin</a>
         <a href="/book" class="btn header-cta">Book Now</a>
         <button

@@ -9,6 +9,17 @@
     </div>
 
     <div class="form-glass-card">
+      <% if (currentUser) { %>
+        <div class="signed-in-banner">
+          <span>Signed in as <strong><%= currentUser.name %></strong> (<%= currentUser.email %>)</span>
+          <a href="/logout">Sign out</a>
+        </div>
+      <% } else { %>
+        <div class="signed-in-banner is-guest">
+          <span>Have a Google account?</span>
+          <a href="/login?next=/book">Sign in with Google to auto-fill &rarr;</a>
+        </div>
+      <% } %>
       <form data-api-form="/api/bookings" class="stack-form" id="booking-form">
         <div class="form-row-2">
           <label>
@@ -106,10 +117,10 @@
         </fieldset>
 
         <div class="form-row-2">
-          <input type="text" name="customerName" placeholder="Full Name" required>
+          <input type="text" name="customerName" placeholder="Full Name" value="<%= currentUser ? currentUser.name : '' %>" required>
           <input type="tel" name="phone" placeholder="Phone Number" required>
         </div>
-        <input type="email" name="email" placeholder="Email Address" required>
+        <input type="email" name="email" placeholder="Email Address" value="<%= currentUser ? currentUser.email : '' %>" required>
         <textarea name="notes" rows="3" placeholder="Special requests or movie title"></textarea>
 
         <button type="submit" class="btn">Submit Booking Request</button>
