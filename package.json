@@ -1,7 +1,7 @@
 {
-  "name": "the-cine-haven",
+  "name": "the-cine-haven-user",
   "version": "1.0.0",
-  "description": "The Cine Haven — Private Party Theatre & Celebration Platform (Node.js + TypeScript)",
+  "description": "The Cine Haven — Public User Website (Node.js + TypeScript, Vercel-ready)",
   "private": true,
   "type": "module",
   "main": "dist/server.js",

@@ -3,10 +3,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type {
   BookingRequest,
-  BookingStatus,
   ContactSubmission,
   NewsletterSubscription,
 } from '../types/cineHaven.js';
+import { SHARED_DATA_DIR } from './siteConfig.js';
 
 interface SubmissionsStore {
   bookings: BookingRequest[];
@@ -14,12 +14,23 @@ interface SubmissionsStore {
   newsletter: NewsletterSubscription[];
 }
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
-const STORE_PATH = path.join(DATA_DIR, 'submissions.json');
+const STORE_PATH = path.join(SHARED_DATA_DIR, 'submissions.json');
+
+function getAdminApiBase(): string {
+  return (process.env.ADMIN_API_URL || '').replace(/\/+$/, '');
+}
+
+function getSyncHeaders(): Record<string, string> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (process.env.SHARED_API_SECRET) {
+    headers['x-shared-secret'] = process.env.SHARED_API_SECRET;
+  }
+  return headers;
+}
 
 function ensureStore(): SubmissionsStore {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  if (!fs.existsSync(SHARED_DATA_DIR)) {
+    fs.mkdirSync(SHARED_DATA_DIR, { recursive: true });
   }
   if (!fs.existsSync(STORE_PATH)) {
     const empty: SubmissionsStore = { bookings: [], contacts: [], newsletter: [] };
@@ -39,13 +50,31 @@ function ensureStore(): SubmissionsStore {
 }
 
 function saveStore(store: SubmissionsStore): void {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  if (!fs.existsSync(SHARED_DATA_DIR)) {
+    fs.mkdirSync(SHARED_DATA_DIR, { recursive: true });
   }
   fs.writeFileSync(STORE_PATH, JSON.stringify(store, null, 2), 'utf8');
 }
 
-export function addBooking(input: Omit<BookingRequest, 'id' | 'createdAt' | 'status'>): BookingRequest {
+export async function addBooking(
+  input: Omit<BookingRequest, 'id' | 'createdAt' | 'status'>
+): Promise<BookingRequest> {
+  const adminBase = getAdminApiBase();
+  if (adminBase) {
+    const res = await fetch(`${adminBase}/api/public/bookings`, {
+      method: 'POST',
+      headers: getSyncHeaders(),
+      body: JSON.stringify(input),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) {
+      const err = (await res.json().catch(() => ({}))) as { error?: string };
+      throw new Error(err.error || 'Failed to sync booking with admin server.');
+    }
+    const data = (await res.json()) as { booking: BookingRequest };
+    return data.booking;
+  }
+
   const store = ensureStore();
   const record: BookingRequest = {
     ...input,
@@ -58,29 +87,25 @@ export function addBooking(input: Omit<BookingRequest, 'id' | 'createdAt' | 'sta
   return record;
 }
 
-export function listBookings(): BookingRequest[] {
-  return ensureStore().bookings;
-}
+export async function addContact(
+  input: Omit<ContactSubmission, 'id' | 'createdAt'>
+): Promise<ContactSubmission> {
+  const adminBase = getAdminApiBase();
+  if (adminBase) {
+    const res = await fetch(`${adminBase}/api/public/contact`, {
+      method: 'POST',
+      headers: getSyncHeaders(),
+      body: JSON.stringify(input),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) {
+      const err = (await res.json().catch(() => ({}))) as { error?: string };
+      throw new Error(err.error || 'Failed to send message to admin server.');
+    }
+    const data = (await res.json()) as { contact: ContactSubmission };
+    return data.contact;
+  }
 
-export function updateBookingStatus(id: string, status: BookingStatus): BookingRequest | null {
-  const store = ensureStore();
-  const found = store.bookings.find((b) => b.id === id);
-  if (!found) return null;
-  found.status = status;
-  saveStore(store);
-  return found;
-}
-
-export function deleteBooking(id: string): boolean {
-  const store = ensureStore();
-  const before = store.bookings.length;
-  store.bookings = store.bookings.filter((b) => b.id !== id);
-  if (store.bookings.length === before) return false;
-  saveStore(store);
-  return true;
-}
-
-export function addContact(input: Omit<ContactSubmission, 'id' | 'createdAt'>): ContactSubmission {
   const store = ensureStore();
   const record: ContactSubmission = {
     ...input,
@@ -92,20 +117,24 @@ export function addContact(input: Omit<ContactSubmission, 'id' | 'createdAt'>): 
   return record;
 }
 
-export function listContacts(): ContactSubmission[] {
-  return ensureStore().contacts;
-}
+export async function addNewsletter(
+  email: string
+): Promise<{ record: NewsletterSubscription; alreadySubscribed: boolean }> {
+  const adminBase = getAdminApiBase();
+  if (adminBase) {
+    const res = await fetch(`${adminBase}/api/public/newsletter`, {
+      method: 'POST',
+      headers: getSyncHeaders(),
+      body: JSON.stringify({ email }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) {
+      const err = (await res.json().catch(() => ({}))) as { error?: string };
+      throw new Error(err.error || 'Failed to subscribe on admin server.');
+    }
+    return (await res.json()) as { record: NewsletterSubscription; alreadySubscribed: boolean };
+  }
 
-export function deleteContact(id: string): boolean {
-  const store = ensureStore();
-  const before = store.contacts.length;
-  store.contacts = store.contacts.filter((c) => c.id !== id);
-  if (store.contacts.length === before) return false;
-  saveStore(store);
-  return true;
-}
-
-export function addNewsletter(email: string): { record: NewsletterSubscription; alreadySubscribed: boolean } {
   const store = ensureStore();
   const normalized = email.trim().toLowerCase();
   const existing = store.newsletter.find((item) => item.email.toLowerCase() === normalized);
@@ -120,17 +149,4 @@ export function addNewsletter(email: string): { record: NewsletterSubscription; 
   store.newsletter.unshift(record);
   saveStore(store);
   return { record, alreadySubscribed: false };
-}
-
-export function listNewsletter(): NewsletterSubscription[] {
-  return ensureStore().newsletter;
-}
-
-export function deleteNewsletter(id: string): boolean {
-  const store = ensureStore();
-  const before = store.newsletter.length;
-  store.newsletter = store.newsletter.filter((n) => n.id !== id);
-  if (store.newsletter.length === before) return false;
-  saveStore(store);
-  return true;
 }

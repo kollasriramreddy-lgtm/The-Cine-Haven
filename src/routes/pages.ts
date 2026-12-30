@@ -8,27 +8,28 @@ import {
   getEffectivePackages,
   getEffectiveTheaters,
   getMediaConfig,
+  resolveMediaUrl,
 } from '../lib/siteConfig.js';
 
 export const pagesRouter = Router();
 
-pagesRouter.get('/', (_req: Request, res: Response) => {
-  const media = getMediaConfig();
+pagesRouter.get('/', async (_req: Request, res: Response) => {
+  const [media, theaters] = await Promise.all([getMediaConfig(), getEffectiveTheaters()]);
   res.render('pages/home', {
     pageTitle: 'The Cine Haven — Private Party Theatre',
     currentPath: '/',
-    heroImageUrl: media.heroImageUrl,
-    theaters: getEffectiveTheaters(),
+    heroImageUrl: resolveMediaUrl(media.heroImageUrl),
+    theaters,
     about: ABOUT_CONTENT,
     testimonials: TESTIMONIALS,
   });
 });
 
-pagesRouter.get('/theater', (_req: Request, res: Response) => {
+pagesRouter.get('/theater', async (_req: Request, res: Response) => {
   res.render('pages/theater', {
     pageTitle: 'Theaters — The Cine Haven',
     currentPath: '/theater',
-    theaters: getEffectiveTheaters(),
+    theaters: await getEffectiveTheaters(),
   });
 });
 
@@ -36,13 +37,14 @@ pagesRouter.get('/theaters', (_req: Request, res: Response) => {
   res.redirect(301, '/theater');
 });
 
-pagesRouter.get('/photoshoot', (_req: Request, res: Response) => {
+pagesRouter.get('/photoshoot', async (_req: Request, res: Response) => {
+  const [packages, gallery] = await Promise.all([getEffectivePackages(), getEffectiveGallery()]);
   res.render('pages/photoshoot', {
     pageTitle: 'Baby Photoshoot & Maternity — The Cine Haven',
     currentPath: '/photoshoot',
     hero: PHOTOSHOOT_HERO,
-    packages: getEffectivePackages(),
-    gallery: getEffectiveGallery(),
+    packages,
+    gallery,
   });
 });
 
@@ -91,19 +93,26 @@ pagesRouter.get('/terms-conditions', (_req: Request, res: Response) => {
   });
 });
 
-pagesRouter.get('/book', (req: Request, res: Response) => {
+pagesRouter.get('/book', async (req: Request, res: Response) => {
   const preselectedType = req.query.type === 'photoshoot' ? 'photoshoot' : 'theater';
   const preselectedItem = typeof req.query.item === 'string' ? req.query.item : '';
   const preselectedSlot = typeof req.query.slot === 'string' ? req.query.slot : '';
+  const [theaters, packages] = await Promise.all([getEffectiveTheaters(), getEffectivePackages()]);
 
   res.render('pages/book', {
     pageTitle: 'Book Your Experience — The Cine Haven',
     currentPath: '/book',
-    theaters: getEffectiveTheaters(),
-    packages: getEffectivePackages(),
+    theaters,
+    packages,
     addonCategories: ADDON_CATEGORIES,
     preselectedType,
     preselectedItem,
     preselectedSlot,
   });
+});
+
+// Redirect /admin on user site to the separate Admin deployment
+pagesRouter.get('/admin', (_req: Request, res: Response) => {
+  const adminUrl = (process.env.ADMIN_URL || 'http://localhost:3001').replace(/\/+$/, '');
+  res.redirect(adminUrl);
 });
