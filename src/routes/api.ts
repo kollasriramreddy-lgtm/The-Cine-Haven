@@ -10,6 +10,7 @@ import {
   getEffectiveTheaters,
 } from '../lib/siteConfig.js';
 import { addBooking, addContact, addNewsletter } from '../lib/store.js';
+import { isTursoConfigured } from '../lib/turso.js';
 
 export const apiRouter = Router();
 
@@ -18,6 +19,7 @@ apiRouter.get('/health', async (_req: Request, res: Response) => {
   res.json({
     status: 'ok',
     app: 'user',
+    storage: isTursoConfigured() ? 'turso' : 'local',
     service: business.name,
     timestamp: new Date().toISOString(),
   });

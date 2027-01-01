@@ -4,16 +4,16 @@ import { BUSINESS_INFO } from '../data/business.js';
 import { PHOTOSHOOT_GALLERY_URLS, PHOTOSHOOT_PACKAGES } from '../data/photoshoots.js';
 import { THEATERS } from '../data/theaters.js';
 import type { BusinessInfo, PhotoshootPackage, SiteMediaConfig, Theater } from '../types/cineHaven.js';
+import { ensureTursoSchema, isTursoConfigured, queryTurso } from './turso.js';
 
-// Locally both user/ and admin/ share ../data so changes appear immediately.
 export const SHARED_DATA_DIR = process.env.DATA_DIR
   ? path.resolve(process.env.DATA_DIR)
   : path.resolve(process.cwd(), '..', 'data');
 export const SHARED_UPLOADS_DIR = path.join(SHARED_DATA_DIR, 'uploads');
 const MEDIA_CONFIG_PATH = path.join(SHARED_DATA_DIR, 'site-media.json');
 
-let remoteCache: { data: SiteMediaConfig; fetchedAt: number } | null = null;
-const CACHE_TTL_MS = 10_000;
+let cache: { data: SiteMediaConfig; fetchedAt: number } | null = null;
+const CACHE_TTL_MS = 5_000;
 
 function getAdminApiBase(): string {
   return (process.env.ADMIN_API_URL || '').replace(/\/+$/, '');
@@ -83,6 +83,8 @@ function normalizeConfig(parsed: Partial<SiteMediaConfig> | null | undefined): S
 }
 
 export function resolveMediaUrl(url: string): string {
+  // With Turso configured, both user and admin serve /uploads/:filename directly from Turso.
+  if (isTursoConfigured()) return url;
   const adminBase = getAdminApiBase();
   if (adminBase && url.startsWith('/uploads/')) {
     return `${adminBase}${url}`;
@@ -90,11 +92,55 @@ export function resolveMediaUrl(url: string): string {
   return url;
 }
 
+export async function getUploadedImageFromTurso(
+  filename: string
+): Promise<{ mimeType: string; buffer: Buffer } | null> {
+  if (!isTursoConfigured()) return null;
+  const safeName = path.basename(filename);
+  if (!safeName || safeName === '.' || safeName === '..') return null;
+
+  await ensureTursoSchema();
+  const res = await queryTurso(
+    `SELECT mime_type, data_base64 FROM media_uploads WHERE filename = ? LIMIT 1`,
+    [safeName]
+  );
+  if (res.rows.length === 0) return null;
+  const row = res.rows[0];
+  if (!row.data_base64 || !row.mime_type) return null;
+  return {
+    mimeType: String(row.mime_type),
+    buffer: Buffer.from(String(row.data_base64), 'base64'),
+  };
+}
+
 export async function getMediaConfig(): Promise<SiteMediaConfig> {
+  if (isTursoConfigured()) {
+    if (cache && Date.now() - cache.fetchedAt < CACHE_TTL_MS) {
+      return cache.data;
+    }
+    try {
+      await ensureTursoSchema();
+      const res = await queryTurso(
+        `SELECT config_json FROM site_media WHERE id = 'default' LIMIT 1`
+      );
+      if (res.rows.length > 0 && res.rows[0].config_json) {
+        const parsed = JSON.parse(String(res.rows[0].config_json)) as Partial<SiteMediaConfig>;
+        const normalized = normalizeConfig(parsed);
+        cache = { data: normalized, fetchedAt: Date.now() };
+        return normalized;
+      }
+      const defaults = buildDefaultMediaConfig();
+      cache = { data: defaults, fetchedAt: Date.now() };
+      return defaults;
+    } catch {
+      if (cache) return cache.data;
+    }
+  }
+
   const adminBase = getAdminApiBase();
   if (adminBase) {
-    if (remoteCache && Date.now() - remoteCache.fetchedAt < CACHE_TTL_MS) {
-      return remoteCache.data;
+    if (cache && Date.now() - cache.fetchedAt < CACHE_TTL_MS) {
+      return cache.data;
     }
     try {
       const res = await fetch(`${adminBase}/api/public/media`, {
@@ -103,12 +149,11 @@ export async function getMediaConfig(): Promise<SiteMediaConfig> {
       if (res.ok) {
         const json = (await res.json()) as { media?: Partial<SiteMediaConfig> };
         const normalized = normalizeConfig(json.media);
-        remoteCache = { data: normalized, fetchedAt: Date.now() };
+        cache = { data: normalized, fetchedAt: Date.now() };
         return normalized;
       }
     } catch {
-      // Fall back to cached or local defaults
-      if (remoteCache) return remoteCache.data;
+      if (cache) return cache.data;
     }
   }
 

@@ -3,7 +3,11 @@ import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { PRIMARY_NAV } from './data/business.js';
 import { getUserSession } from './lib/auth.js';
-import { getEffectiveBusinessInfo, SHARED_UPLOADS_DIR } from './lib/siteConfig.js';
+import {
+  getEffectiveBusinessInfo,
+  getUploadedImageFromTurso,
+  SHARED_UPLOADS_DIR,
+} from './lib/siteConfig.js';
 import { apiRouter } from './routes/api.js';
 import { authRouter } from './routes/auth.js';
 import { pagesRouter } from './routes/pages.js';
@@ -18,7 +22,22 @@ app.set('views', path.join(ROOT_DIR, 'views'));
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(ROOT_DIR, 'public')));
-// Serve shared local uploads created by the separate admin/ app
+
+// Serve uploaded images from Turso DB first, then local shared disk
+app.get('/uploads/:filename', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const stored = await getUploadedImageFromTurso(String(req.params.filename));
+    if (stored) {
+      res.setHeader('Content-Type', stored.mimeType);
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      res.send(stored.buffer);
+      return;
+    }
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
 app.use('/uploads', express.static(SHARED_UPLOADS_DIR));
 
 app.use(async (req: Request, res: Response, next: NextFunction) => {

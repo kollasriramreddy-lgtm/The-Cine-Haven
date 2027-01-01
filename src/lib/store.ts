@@ -7,6 +7,7 @@ import type {
   NewsletterSubscription,
 } from '../types/cineHaven.js';
 import { SHARED_DATA_DIR } from './siteConfig.js';
+import { ensureTursoSchema, isTursoConfigured, queryTurso } from './turso.js';
 
 interface SubmissionsStore {
   bookings: BookingRequest[];
@@ -59,6 +60,43 @@ function saveStore(store: SubmissionsStore): void {
 export async function addBooking(
   input: Omit<BookingRequest, 'id' | 'createdAt' | 'status'>
 ): Promise<BookingRequest> {
+  if (isTursoConfigured()) {
+    await ensureTursoSchema();
+    const record: BookingRequest = {
+      ...input,
+      id: `TCH-${randomUUID().slice(0, 8).toUpperCase()}`,
+      createdAt: new Date().toISOString(),
+      status: 'pending',
+    };
+    await queryTurso(
+      `INSERT INTO bookings (
+        id, created_at, booking_type, item_slug, item_name, slot_type, time_slot,
+        preferred_date, guests, addons_json, customer_name, phone, email, occasion,
+        notes, estimated_total_inr, status
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        record.id,
+        record.createdAt,
+        record.bookingType,
+        record.itemSlug,
+        record.itemName,
+        record.slotType ?? null,
+        record.timeSlot ?? null,
+        record.preferredDate,
+        record.guests ?? null,
+        JSON.stringify(record.addons || []),
+        record.customerName,
+        record.phone,
+        record.email,
+        record.occasion ?? null,
+        record.notes ?? null,
+        record.estimatedTotalInr,
+        record.status,
+      ]
+    );
+    return record;
+  }
+
   const adminBase = getAdminApiBase();
   if (adminBase) {
     const res = await fetch(`${adminBase}/api/public/bookings`, {
@@ -90,6 +128,20 @@ export async function addBooking(
 export async function addContact(
   input: Omit<ContactSubmission, 'id' | 'createdAt'>
 ): Promise<ContactSubmission> {
+  if (isTursoConfigured()) {
+    await ensureTursoSchema();
+    const record: ContactSubmission = {
+      ...input,
+      id: `MSG-${randomUUID().slice(0, 8).toUpperCase()}`,
+      createdAt: new Date().toISOString(),
+    };
+    await queryTurso(
+      `INSERT INTO contacts (id, created_at, name, phone, email, message) VALUES (?, ?, ?, ?, ?, ?)`,
+      [record.id, record.createdAt, record.name, record.phone, record.email, record.message]
+    );
+    return record;
+  }
+
   const adminBase = getAdminApiBase();
   if (adminBase) {
     const res = await fetch(`${adminBase}/api/public/contact`, {
@@ -120,12 +172,43 @@ export async function addContact(
 export async function addNewsletter(
   email: string
 ): Promise<{ record: NewsletterSubscription; alreadySubscribed: boolean }> {
+  const normalized = email.trim().toLowerCase();
+
+  if (isTursoConfigured()) {
+    await ensureTursoSchema();
+    const existing = await queryTurso(
+      `SELECT id, created_at, email FROM newsletter WHERE lower(email) = ? LIMIT 1`,
+      [normalized]
+    );
+    if (existing.rows.length > 0) {
+      const row = existing.rows[0];
+      return {
+        record: {
+          id: String(row.id),
+          createdAt: String(row.created_at),
+          email: String(row.email),
+        },
+        alreadySubscribed: true,
+      };
+    }
+    const record: NewsletterSubscription = {
+      id: `SUB-${randomUUID().slice(0, 8).toUpperCase()}`,
+      createdAt: new Date().toISOString(),
+      email: normalized,
+    };
+    await queryTurso(
+      `INSERT INTO newsletter (id, created_at, email) VALUES (?, ?, ?)`,
+      [record.id, record.createdAt, record.email]
+    );
+    return { record, alreadySubscribed: false };
+  }
+
   const adminBase = getAdminApiBase();
   if (adminBase) {
     const res = await fetch(`${adminBase}/api/public/newsletter`, {
       method: 'POST',
       headers: getSyncHeaders(),
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ email: normalized }),
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) {
@@ -136,7 +219,6 @@ export async function addNewsletter(
   }
 
   const store = ensureStore();
-  const normalized = email.trim().toLowerCase();
   const existing = store.newsletter.find((item) => item.email.toLowerCase() === normalized);
   if (existing) {
     return { record: existing, alreadySubscribed: true };
