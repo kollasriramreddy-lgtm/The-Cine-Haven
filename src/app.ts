@@ -46,7 +46,6 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
     res.locals.navItems = PRIMARY_NAV;
     res.locals.currentPath = req.path;
     res.locals.year = new Date().getFullYear();
-    res.locals.adminUrl = (process.env.ADMIN_URL || 'http://localhost:3001').replace(/\/+$/, '');
     res.locals.currentUser = getUserSession(req);
     next();
   } catch (err) {

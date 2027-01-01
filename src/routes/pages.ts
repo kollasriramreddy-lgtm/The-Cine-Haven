@@ -110,9 +110,3 @@ pagesRouter.get('/book', async (req: Request, res: Response) => {
     preselectedSlot,
   });
 });
-
-// Redirect /admin on user site to the separate Admin deployment
-pagesRouter.get('/admin', (_req: Request, res: Response) => {
-  const adminUrl = (process.env.ADMIN_URL || 'http://localhost:3001').replace(/\/+$/, '');
-  res.redirect(adminUrl);
-});
