@@ -15,7 +15,19 @@
       <% theaters.forEach((theater, idx) => { %>
         <article id="<%= theater.slug %>" class="card card-hover split-card <%= idx === 2 ? 'card-featured' : '' %>">
           <div class="split-media">
-            <% if (theater.images[0]) { %>
+            <% if (theater.videoUrl) { %>
+              <span class="media-video-badge" aria-label="Video playing">▶ Video</span>
+              <video
+                src="<%= theater.videoUrl %>"
+                poster="<%= theater.images[0] || '' %>"
+                class="card-img theater-video"
+                autoplay
+                muted
+                loop
+                playsinline
+                preload="metadata"
+              ></video>
+            <% } else if (theater.images[0]) { %>
               <img src="<%= theater.images[0] %>" alt="<%= theater.name %>" class="card-img">
             <% } %>
           </div>

@@ -36,6 +36,7 @@ function buildDefaultMediaConfig(): SiteMediaConfig {
     heroImageUrl: THEATERS[0]?.images[0] || BUSINESS_INFO.assets.aboutImageUrl,
     aboutImageUrl: BUSINESS_INFO.assets.aboutImageUrl,
     theaterImages,
+    theaterVideos: {},
     photoshootPackageImages,
     galleryImages: [...PHOTOSHOOT_GALLERY_URLS],
     updatedAt: new Date().toISOString(),
@@ -51,6 +52,15 @@ function normalizeConfig(parsed: Partial<SiteMediaConfig> | null | undefined): S
     for (const [slug, imgs] of Object.entries(parsed.theaterImages)) {
       if (Array.isArray(imgs)) {
         mergedTheaters[slug] = imgs.filter((u): u is string => typeof u === 'string' && u.trim().length > 0);
+      }
+    }
+  }
+
+  const mergedTheaterVideos: Record<string, string> = {};
+  if (parsed.theaterVideos && typeof parsed.theaterVideos === 'object') {
+    for (const [slug, v] of Object.entries(parsed.theaterVideos)) {
+      if (typeof v === 'string' && v.trim().length > 0) {
+        mergedTheaterVideos[slug] = v.trim();
       }
     }
   }
@@ -74,6 +84,7 @@ function normalizeConfig(parsed: Partial<SiteMediaConfig> | null | undefined): S
         ? parsed.aboutImageUrl.trim()
         : defaults.aboutImageUrl,
     theaterImages: mergedTheaters,
+    theaterVideos: mergedTheaterVideos,
     photoshootPackageImages: mergedPackages,
     galleryImages: Array.isArray(parsed.galleryImages)
       ? parsed.galleryImages.filter((u): u is string => typeof u === 'string' && u.trim().length > 0)
@@ -170,10 +181,14 @@ export async function getMediaConfig(): Promise<SiteMediaConfig> {
 
 export async function getEffectiveTheaters(): Promise<Theater[]> {
   const config = await getMediaConfig();
-  return THEATERS.map((theater) => ({
-    ...theater,
-    images: (config.theaterImages[theater.slug] ?? [...theater.images]).map(resolveMediaUrl),
-  }));
+  return THEATERS.map((theater) => {
+    const rawVideo = config.theaterVideos[theater.slug];
+    return {
+      ...theater,
+      images: (config.theaterImages[theater.slug] ?? [...theater.images]).map(resolveMediaUrl),
+      videoUrl: rawVideo ? resolveMediaUrl(rawVideo) : undefined,
+    };
+  });
 }
 
 export async function getEffectivePackages(): Promise<PhotoshootPackage[]> {

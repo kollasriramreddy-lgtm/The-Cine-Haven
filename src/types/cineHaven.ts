@@ -77,6 +77,7 @@ export interface Theater {
     mins180: number;
   };
   images: string[];
+  videoUrl?: string;
   notes?: string;
 }
 
@@ -171,6 +172,7 @@ export interface SiteMediaConfig {
   heroImageUrl: string;
   aboutImageUrl: string;
   theaterImages: Record<string, string[]>;
+  theaterVideos: Record<string, string>;
   photoshootPackageImages: Record<string, string>;
   galleryImages: string[];
   updatedAt: string;
