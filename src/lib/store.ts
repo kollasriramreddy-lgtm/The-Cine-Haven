@@ -30,31 +30,47 @@ function getSyncHeaders(): Record<string, string> {
 }
 
 function ensureStore(): SubmissionsStore {
-  if (!fs.existsSync(SHARED_DATA_DIR)) {
-    fs.mkdirSync(SHARED_DATA_DIR, { recursive: true });
-  }
-  if (!fs.existsSync(STORE_PATH)) {
-    const empty: SubmissionsStore = { bookings: [], contacts: [], newsletter: [] };
-    fs.writeFileSync(STORE_PATH, JSON.stringify(empty, null, 2), 'utf8');
-    return empty;
-  }
   try {
+    if (!fs.existsSync(SHARED_DATA_DIR)) {
+      fs.mkdirSync(SHARED_DATA_DIR, { recursive: true });
+    }
+    if (!fs.existsSync(STORE_PATH)) {
+      const empty: SubmissionsStore = { bookings: [], contacts: [], newsletter: [] };
+      fs.writeFileSync(STORE_PATH, JSON.stringify(empty, null, 2), 'utf8');
+      return empty;
+    }
     const parsed = JSON.parse(fs.readFileSync(STORE_PATH, 'utf8')) as Partial<SubmissionsStore>;
     return {
       bookings: Array.isArray(parsed.bookings) ? parsed.bookings : [],
       contacts: Array.isArray(parsed.contacts) ? parsed.contacts : [],
       newsletter: Array.isArray(parsed.newsletter) ? parsed.newsletter : [],
     };
-  } catch {
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException)?.code;
+    if (code === 'EROFS' || code === 'EACCES') {
+      throw new Error(
+        'Database not connected yet on this deployment. Add TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in Vercel Environment Variables and redeploy.'
+      );
+    }
     return { bookings: [], contacts: [], newsletter: [] };
   }
 }
 
 function saveStore(store: SubmissionsStore): void {
-  if (!fs.existsSync(SHARED_DATA_DIR)) {
-    fs.mkdirSync(SHARED_DATA_DIR, { recursive: true });
+  try {
+    if (!fs.existsSync(SHARED_DATA_DIR)) {
+      fs.mkdirSync(SHARED_DATA_DIR, { recursive: true });
+    }
+    fs.writeFileSync(STORE_PATH, JSON.stringify(store, null, 2), 'utf8');
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException)?.code;
+    if (code === 'EROFS' || code === 'EACCES') {
+      throw new Error(
+        'Database not connected yet on this deployment. Add TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in Vercel Environment Variables and redeploy.'
+      );
+    }
+    throw err;
   }
-  fs.writeFileSync(STORE_PATH, JSON.stringify(store, null, 2), 'utf8');
 }
 
 export async function addBooking(
