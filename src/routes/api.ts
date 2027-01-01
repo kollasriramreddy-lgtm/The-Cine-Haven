@@ -9,7 +9,7 @@ import {
   getEffectivePackages,
   getEffectiveTheaters,
 } from '../lib/siteConfig.js';
-import { addBooking, addContact, addNewsletter } from '../lib/store.js';
+import { addBooking, addContact, addNewsletter, getBookedRangesForItemDate } from '../lib/store.js';
 import { isTursoConfigured } from '../lib/turso.js';
 
 export const apiRouter = Router();
@@ -23,6 +23,24 @@ apiRouter.get('/health', async (_req: Request, res: Response) => {
     service: business.name,
     timestamp: new Date().toISOString(),
   });
+});
+
+// Public availability endpoint (zero PII — only booked time ranges for a theatre/package & date)
+apiRouter.get('/availability', async (req: Request, res: Response) => {
+  const itemSlug = typeof req.query.itemSlug === 'string' ? req.query.itemSlug.trim() : '';
+  const date = typeof req.query.date === 'string' ? req.query.date.trim() : '';
+  if (!itemSlug || !date) {
+    res.json({ itemSlug, date, bookedRanges: [] });
+    return;
+  }
+  try {
+    const bookedRanges = await getBookedRangesForItemDate(itemSlug, date);
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ itemSlug, date, bookedRanges });
+  } catch (err) {
+    console.error('[Availability Error]', err);
+    res.status(500).json({ error: 'Unable to load availability.' });
+  }
 });
 
 apiRouter.get('/business', async (_req: Request, res: Response) => {
@@ -150,11 +168,14 @@ apiRouter.post('/bookings', async (req: Request, res: Response) => {
     });
 
     res.status(201).json({
-      message: 'Booking request received. Our team will confirm availability shortly.',
+      message: 'Booking confirmed! Your time slot has been reserved.',
       booking,
     });
   } catch (err) {
-    res.status(502).json({ error: err instanceof Error ? err.message : 'Unable to save booking.' });
+    const statusCode = (err as { statusCode?: number })?.statusCode;
+    res.status(statusCode === 409 ? 409 : 502).json({
+      error: err instanceof Error ? err.message : 'Unable to save booking.',
+    });
   }
 });
 

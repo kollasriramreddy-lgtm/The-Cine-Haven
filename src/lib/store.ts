@@ -7,6 +7,7 @@ import type {
   NewsletterSubscription,
 } from '../types/cineHaven.js';
 import { SHARED_DATA_DIR } from './siteConfig.js';
+import { parseTimeRangeToMinutes, rangesOverlap, type MinuteRange } from './timeSlots.js';
 import { ensureTursoSchema, isTursoConfigured, queryTurso } from './turso.js';
 
 interface SubmissionsStore {
@@ -73,16 +74,74 @@ function saveStore(store: SubmissionsStore): void {
   }
 }
 
+export async function getBookedRangesForItemDate(
+  itemSlug: string,
+  preferredDate: string
+): Promise<MinuteRange[]> {
+  if (!itemSlug || !preferredDate) return [];
+
+  if (isTursoConfigured()) {
+    await ensureTursoSchema();
+    const res = await queryTurso(
+      `SELECT time_slot FROM bookings WHERE item_slug = ? AND preferred_date = ? AND status != 'cancelled'`,
+      [itemSlug, preferredDate]
+    );
+    const ranges: MinuteRange[] = [];
+    for (const row of res.rows) {
+      const parsed = parseTimeRangeToMinutes(row.time_slot ? String(row.time_slot) : null);
+      if (parsed) ranges.push(parsed);
+    }
+    return ranges;
+  }
+
+  const adminBase = getAdminApiBase();
+  if (adminBase) {
+    try {
+      const url = `${adminBase}/api/public/availability?itemSlug=${encodeURIComponent(itemSlug)}&date=${encodeURIComponent(preferredDate)}`;
+      const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+      if (res.ok) {
+        const data = (await res.json()) as { bookedRanges?: MinuteRange[] };
+        if (Array.isArray(data.bookedRanges)) return data.bookedRanges;
+      }
+    } catch {
+      return [];
+    }
+  }
+
+  const store = ensureStore();
+  const ranges: MinuteRange[] = [];
+  for (const b of store.bookings) {
+    if (b.itemSlug === itemSlug && b.preferredDate === preferredDate && b.status !== 'cancelled') {
+      const parsed = parseTimeRangeToMinutes(b.timeSlot);
+      if (parsed) ranges.push(parsed);
+    }
+  }
+  return ranges;
+}
+
 export async function addBooking(
   input: Omit<BookingRequest, 'id' | 'createdAt' | 'status'>
 ): Promise<BookingRequest> {
+  // Block overlapping time slots for the same theatre/package & date
+  const requestedRange = parseTimeRangeToMinutes(input.timeSlot);
+  if (requestedRange) {
+    const existingRanges = await getBookedRangesForItemDate(input.itemSlug, input.preferredDate);
+    if (existingRanges.some((booked) => rangesOverlap(requestedRange, booked))) {
+      const conflictErr = new Error(
+        'This time slot is already booked for the selected theatre and date. Please choose another available slot.'
+      ) as Error & { statusCode?: number };
+      conflictErr.statusCode = 409;
+      throw conflictErr;
+    }
+  }
+
   if (isTursoConfigured()) {
     await ensureTursoSchema();
     const record: BookingRequest = {
       ...input,
       id: `TCH-${randomUUID().slice(0, 8).toUpperCase()}`,
       createdAt: new Date().toISOString(),
-      status: 'pending',
+      status: 'confirmed',
     };
     await queryTurso(
       `INSERT INTO bookings (
@@ -134,7 +193,7 @@ export async function addBooking(
     ...input,
     id: `TCH-${randomUUID().slice(0, 8).toUpperCase()}`,
     createdAt: new Date().toISOString(),
-    status: 'pending',
+    status: 'confirmed',
   };
   store.bookings.unshift(record);
   saveStore(store);

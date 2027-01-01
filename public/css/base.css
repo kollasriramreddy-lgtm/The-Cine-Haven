@@ -1227,6 +1227,22 @@ code {
   color: var(--gold-bright);
 }
 
+.slot-summary.is-conflict {
+  background: rgba(248, 113, 113, 0.12);
+  border-color: rgba(248, 113, 113, 0.38);
+  color: var(--danger);
+}
+
+.slot-summary.is-conflict svg {
+  color: var(--danger);
+}
+
+.slot-availability-note {
+  margin-top: 0.45rem;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
 .inline-form {
   display: flex;
   gap: 0.55rem;

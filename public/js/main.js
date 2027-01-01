@@ -68,19 +68,26 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('scroll', requestScrollUpdate, { passive: true });
   window.addEventListener('resize', requestScrollUpdate, { passive: true });
 
-  // 3. Booking form: sync bookingType, itemSlug, and automated duration-based time slots
+  // 3. Booking form: sync bookingType, itemSlug, automated duration-based slots & live availability
   const bookingTypeSelect = document.getElementById('bookingType');
   const itemSelect = document.getElementById('itemSlug');
   const slotTypeSelect = document.getElementById('slotType');
   const slotTypeWrapper = document.getElementById('slot-type-wrap');
+  const dateInput = document.getElementById('preferredDate');
   const timeSlotSelect = document.getElementById('timeSlot');
   const customStartInput = document.getElementById('customStartTime');
   const presetWrap = document.getElementById('preset-slots-wrap');
   const presetGrid = document.getElementById('preset-slots-grid');
   const durationPill = document.getElementById('slot-duration-pill');
   const autoSlotLabel = document.getElementById('auto-slot-label');
+  const slotSummary = document.getElementById('slot-summary');
   const slotSummaryText = document.getElementById('slot-summary-text');
   const slotDataEl = document.getElementById('booking-slot-data');
+  const bookingFormEl = document.getElementById('booking-form');
+  const bookingSubmitBtn = bookingFormEl?.querySelector('button[type="submit"]');
+
+  let bookedRanges = [];
+  let availabilityReqId = 0;
 
   let slotData = { theaters: [], packages: [] };
   if (slotDataEl?.textContent) {
@@ -113,6 +120,18 @@ document.addEventListener('DOMContentLoaded', () => {
     return `${startLabel} – ${endLabel}`;
   };
 
+  const rangesOverlap = (aStart, aEnd, bStart, bEnd) =>
+    (aStart < bEnd && bStart < aEnd) ||
+    (aStart + 1440 < bEnd && bStart < aEnd + 1440) ||
+    (aStart < bEnd + 1440 && bStart + 1440 < aEnd);
+
+  const isRangeBooked = (startMinutes, durationMinutes) => {
+    const endMinutes = startMinutes + durationMinutes;
+    return bookedRanges.some((booked) =>
+      rangesOverlap(startMinutes, endMinutes, Number(booked.start), Number(booked.end))
+    );
+  };
+
   const formatDurationText = (minutes) => {
     if (minutes % 60 === 0) {
       const hrs = minutes / 60;
@@ -129,11 +148,18 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const slotType = slotTypeSelect instanceof HTMLSelectElement ? slotTypeSelect.value : 'combo';
     if (slotType === '90mins') return 90;
-    return 180; // 180mins and Full Combo default to 180 mins
+    return 180;
   };
 
-  const updateSlotSummary = (rangeValue, durationMinutes) => {
+  const updateSlotSummary = (rangeValue, durationMinutes, conflictMessage = '') => {
     if (!slotSummaryText) return;
+    if (slotSummary) slotSummary.classList.toggle('is-conflict', Boolean(conflictMessage));
+    if (bookingSubmitBtn) bookingSubmitBtn.disabled = Boolean(conflictMessage);
+
+    if (conflictMessage) {
+      slotSummaryText.textContent = conflictMessage;
+      return;
+    }
     if (!rangeValue) {
       slotSummaryText.textContent = 'Select a start time to calculate the end time automatically.';
       return;
@@ -148,6 +174,32 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   };
 
+  const fetchAvailability = async () => {
+    const slug = itemSelect instanceof HTMLSelectElement ? itemSelect.value : '';
+    const date = dateInput instanceof HTMLInputElement ? dateInput.value : '';
+    if (!slug || !date) {
+      bookedRanges = [];
+      populateAutomatedSlots();
+      return;
+    }
+    const myReq = ++availabilityReqId;
+    try {
+      const res = await fetch(
+        `/api/availability?itemSlug=${encodeURIComponent(slug)}&date=${encodeURIComponent(date)}`,
+        { cache: 'no-store' }
+      );
+      if (!res.ok) return;
+      const data = await res.json();
+      if (myReq !== availabilityReqId) return;
+      bookedRanges = Array.isArray(data.bookedRanges) ? data.bookedRanges : [];
+    } catch {
+      if (myReq !== availabilityReqId) return;
+      bookedRanges = [];
+    }
+    const currentStart = customStartInput instanceof HTMLInputElement ? parseHHMM(customStartInput.value) : null;
+    populateAutomatedSlots(currentStart);
+  };
+
   const populateAutomatedSlots = (preserveStartMinutes = null) => {
     if (!(timeSlotSelect instanceof HTMLSelectElement)) return;
     const duration = getActiveDurationMinutes();
@@ -155,17 +207,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const slotType = slotTypeSelect instanceof HTMLSelectElement ? slotTypeSelect.value : 'combo';
 
     if (durationPill) {
-      durationPill.textContent = isTheater && slotType === 'combo'
-        ? '90 / 180 Mins (Default 180)'
-        : formatDurationText(duration);
+      durationPill.textContent =
+        isTheater && slotType === 'combo'
+          ? '90 / 180 Mins (Default 180)'
+          : formatDurationText(duration);
     }
 
     if (autoSlotLabel) {
       autoSlotLabel.textContent = `Automated Time Slots (${duration} Mins Duration)`;
     }
 
-    // Generate 30-minute start time options from 10:00 AM (600) to 11:30 PM (1410)
-    // Latest start ensures end time stays practical (up to 01:00 AM next day = 1500)
     const startMin = 10 * 60; // 10:00 AM
     const maxEndMin = 25 * 60; // 01:00 AM next day
     const lastStartMin = Math.min(23 * 60 + 30, maxEndMin - duration);
@@ -174,7 +225,13 @@ document.addEventListener('DOMContentLoaded', () => {
     timeSlotSelect.innerHTML = '';
 
     const optionsList = [];
+    let hiddenCount = 0;
+
     for (let m = startMin; m <= lastStartMin; m += 30) {
+      if (isRangeBooked(m, duration)) {
+        hiddenCount++;
+        continue;
+      }
       const range = buildRangeLabel(m, duration);
       const opt = document.createElement('option');
       opt.value = range;
@@ -185,27 +242,35 @@ document.addEventListener('DOMContentLoaded', () => {
       optionsList.push({ startMinutes: m, range, opt });
     }
 
-    // If user typed/selected a custom start time (like 18:15), keep it in the select
+    let conflictMsg = '';
+
     if (preserveStartMinutes !== null) {
-      const existing = optionsList.find((o) => o.startMinutes === preserveStartMinutes);
-      if (existing) {
-        existing.opt.selected = true;
+      if (isRangeBooked(preserveStartMinutes, duration)) {
+        conflictMsg = `${buildRangeLabel(preserveStartMinutes, duration)} is already booked. Please pick an available slot.`;
+        // Keep a free slot selected in dropdown if available
+        if (optionsList.length > 0) {
+          optionsList[0].opt.selected = true;
+        }
       } else {
-        const customRange = buildRangeLabel(preserveStartMinutes, duration);
-        const customOpt = document.createElement('option');
-        customOpt.value = customRange;
-        customOpt.dataset.startMinutes = String(preserveStartMinutes);
-        customOpt.dataset.durationMinutes = String(duration);
-        customOpt.textContent = `${customRange} (Custom)`;
-        customOpt.selected = true;
-        timeSlotSelect.prepend(customOpt);
+        const existing = optionsList.find((o) => o.startMinutes === preserveStartMinutes);
+        if (existing) {
+          existing.opt.selected = true;
+        } else {
+          const customRange = buildRangeLabel(preserveStartMinutes, duration);
+          const customOpt = document.createElement('option');
+          customOpt.value = customRange;
+          customOpt.dataset.startMinutes = String(preserveStartMinutes);
+          customOpt.dataset.durationMinutes = String(duration);
+          customOpt.textContent = `${customRange} (Custom)`;
+          customOpt.selected = true;
+          timeSlotSelect.prepend(customOpt);
+        }
       }
     } else if (prevValue) {
       const matched = optionsList.find((o) => o.range === prevValue);
       if (matched) {
         matched.opt.selected = true;
       } else {
-        // Default to 06:00 PM if available, otherwise first option
         const defaultSixPm = optionsList.find((o) => o.startMinutes === 18 * 60);
         if (defaultSixPm) defaultSixPm.opt.selected = true;
       }
@@ -214,16 +279,28 @@ document.addEventListener('DOMContentLoaded', () => {
       if (defaultSixPm) defaultSixPm.opt.selected = true;
     }
 
-    // Sync custom start time input to match selected option
-    const activeOpt = timeSlotSelect.selectedOptions[0];
-    const activeStart = activeOpt ? Number(activeOpt.dataset.startMinutes) : NaN;
-    if (customStartInput instanceof HTMLInputElement && Number.isFinite(activeStart)) {
-      const hh = String(Math.floor((activeStart % 1440) / 60)).padStart(2, '0');
-      const mm = String(activeStart % 60).padStart(2, '0');
-      customStartInput.value = `${hh}:${mm}`;
+    if (timeSlotSelect.options.length === 0) {
+      const emptyOpt = document.createElement('option');
+      emptyOpt.value = '';
+      emptyOpt.textContent = 'No slots available on this date';
+      emptyOpt.disabled = true;
+      emptyOpt.selected = true;
+      timeSlotSelect.appendChild(emptyOpt);
+      conflictMsg = 'All slots are already booked for this theatre and date. Please choose another date or theatre.';
     }
 
-    // Render preset theater slot pills
+    // Sync custom start time input to match selected option (unless user typed a conflicting custom time)
+    if (!conflictMsg) {
+      const activeOpt = timeSlotSelect.selectedOptions[0];
+      const activeStart = activeOpt ? Number(activeOpt.dataset.startMinutes) : NaN;
+      if (customStartInput instanceof HTMLInputElement && Number.isFinite(activeStart)) {
+        const hh = String(Math.floor((activeStart % 1440) / 60)).padStart(2, '0');
+        const mm = String(activeStart % 60).padStart(2, '0');
+        customStartInput.value = `${hh}:${mm}`;
+      }
+    }
+
+    // Render ONLY unbooked preset theater slot pills
     if (presetWrap && presetGrid) {
       presetGrid.innerHTML = '';
       if (!isTheater) {
@@ -241,9 +318,15 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         }
 
-        if (presets.length > 0) {
+        const availablePresets = presets.filter((slot) => {
+          const startMins = parseHHMM(slot.start);
+          if (startMins === null) return true;
+          return !isRangeBooked(startMins, Number(slot.durationMinutes));
+        });
+
+        if (availablePresets.length > 0) {
           presetWrap.style.display = '';
-          presets.forEach((slot) => {
+          availablePresets.forEach((slot) => {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'preset-slot-btn';
@@ -254,7 +337,6 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.addEventListener('click', () => {
               const startMins = parseHHMM(slot.start);
               const presetDuration = Number(slot.durationMinutes);
-              // Update dropdown to match exact preset duration if needed
               if (slotTypeSelect instanceof HTMLSelectElement && slotTypeSelect.value === 'combo') {
                 slotTypeSelect.value = presetDuration === 90 ? '90mins' : '180mins';
               }
@@ -274,11 +356,34 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
+    // Add/update subtle note showing hidden booked slots count
+    let noteEl = document.getElementById('slot-availability-note');
+    if (hiddenCount > 0 && slotSummary?.parentElement) {
+      if (!noteEl) {
+        noteEl = document.createElement('p');
+        noteEl.id = 'slot-availability-note';
+        noteEl.className = 'slot-availability-note';
+        slotSummary.parentElement.appendChild(noteEl);
+      }
+      noteEl.textContent = `${hiddenCount} already-booked slot${hiddenCount === 1 ? '' : 's'} hidden for this date.`;
+    } else if (noteEl) {
+      noteEl.remove();
+    }
+
     highlightActivePreset(timeSlotSelect.value);
-    updateSlotSummary(timeSlotSelect.value, duration);
+    updateSlotSummary(timeSlotSelect.value, duration, conflictMsg);
   };
 
   if (bookingTypeSelect instanceof HTMLSelectElement && itemSelect instanceof HTMLSelectElement) {
+    // Default date to today so availability loads immediately
+    if (dateInput instanceof HTMLInputElement && !dateInput.value) {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      dateInput.value = `${yyyy}-${mm}-${dd}`;
+    }
+
     const syncBookingFields = () => {
       const selectedType = bookingTypeSelect.value;
       if (slotTypeWrapper) {
@@ -299,11 +404,14 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!currentValid && firstMatching) {
         firstMatching.selected = true;
       }
-      populateAutomatedSlots();
+      fetchAvailability();
     };
 
     bookingTypeSelect.addEventListener('change', syncBookingFields);
-    itemSelect.addEventListener('change', () => populateAutomatedSlots());
+    itemSelect.addEventListener('change', fetchAvailability);
+    if (dateInput instanceof HTMLInputElement) {
+      dateInput.addEventListener('change', fetchAvailability);
+    }
     if (slotTypeSelect instanceof HTMLSelectElement) {
       slotTypeSelect.addEventListener('change', () => {
         const currentStart = customStartInput instanceof HTMLInputElement ? parseHHMM(customStartInput.value) : null;
@@ -330,6 +438,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (mins === null) return;
         populateAutomatedSlots(mins);
       });
+    }
+
+    // Refresh availability after a successful booking on this page
+    if (bookingFormEl) {
+      bookingFormEl.addEventListener('booking:created', fetchAvailability);
     }
 
     syncBookingFields();
@@ -384,8 +497,16 @@ document.addEventListener('DOMContentLoaded', () => {
           statusEl.textContent = ref ? `${data.message} (Ref: ${ref})` : data.message || 'Done!';
           statusEl.className = 'form-status is-success';
         }
+        const savedDate = dateInput instanceof HTMLInputElement ? dateInput.value : '';
+        const savedItem = itemSelect instanceof HTMLSelectElement ? itemSelect.value : '';
+        const savedType = bookingTypeSelect instanceof HTMLSelectElement ? bookingTypeSelect.value : '';
         form.reset();
-        if (bookingTypeSelect instanceof HTMLSelectElement) {
+        if (endpoint === '/api/bookings') {
+          if (bookingTypeSelect instanceof HTMLSelectElement && savedType) bookingTypeSelect.value = savedType;
+          if (itemSelect instanceof HTMLSelectElement && savedItem) itemSelect.value = savedItem;
+          if (dateInput instanceof HTMLInputElement && savedDate) dateInput.value = savedDate;
+          form.dispatchEvent(new Event('booking:created'));
+        } else if (bookingTypeSelect instanceof HTMLSelectElement) {
           bookingTypeSelect.dispatchEvent(new Event('change'));
         }
       } catch (err) {
