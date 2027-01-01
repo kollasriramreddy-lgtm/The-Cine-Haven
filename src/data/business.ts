@@ -31,8 +31,12 @@ export const BUSINESS_INFO: BusinessInfo = {
     city: 'Hyderabad / Secunderabad',
     state: 'Telangana',
     pincode: '501301',
+    googleMapsUrl: 'https://maps.app.goo.gl/c2yNg9CWh8EJsv186',
+    googleMapsPlaceUrl:
+      'https://www.google.com/maps/place/The+Cine+Haven/@17.4371039,78.6623448,17z/data=!3m1!4b1!4m6!3m5!1s0x3bcb750002e5ab31:0x8227a5a518405912!8m2!3d17.4371039!4d78.6623448!16s%2Fg%2F11x6l5zpn0',
+    coordinates: { lat: 17.4371039, lng: 78.6623448 },
     googleMapsEmbedUrl:
-      'https://maps.google.com/maps?q=THE%20CINE%20HAVEN%2C%20H%20NO.6-127%2F1%2F1%2C%20SY%20NO.6%2C%20BESIDE%20FAT%20BOY%20BUSINESS%20CLUB%2C%20POCHARAM%2C%20ANNOJIGUDA%2CSEC%C2%A0BAD%C2%A0.&t=m&z=14&output=embed&iwloc=near',
+      'https://maps.google.com/maps?q=17.4371039,78.6623448+(The+Cine+Haven)&t=m&z=16&output=embed&iwloc=near',
   },
   assets: {
     logoLight:

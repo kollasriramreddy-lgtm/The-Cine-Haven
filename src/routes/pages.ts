@@ -4,6 +4,7 @@ import { ABOUT_CONTENT, TERMS_INTRO, TERMS_SECTIONS, TESTIMONIALS } from '../dat
 import { MENU_CATEGORIES } from '../data/menu.js';
 import { PHOTOSHOOT_HERO } from '../data/photoshoots.js';
 import { getUserSession } from '../lib/auth.js';
+import { getGoogleReviewsSnapshot } from '../lib/googleReviews.js';
 import {
   getEffectiveGallery,
   getEffectivePackages,
@@ -15,14 +16,19 @@ import {
 export const pagesRouter = Router();
 
 pagesRouter.get('/', async (_req: Request, res: Response) => {
-  const [media, theaters] = await Promise.all([getMediaConfig(), getEffectiveTheaters()]);
+  const [media, theaters, reviewsData] = await Promise.all([
+    getMediaConfig(),
+    getEffectiveTheaters(),
+    getGoogleReviewsSnapshot(),
+  ]);
   res.render('pages/home', {
     pageTitle: 'The Cine Haven — Private Party Theatre',
     currentPath: '/',
     heroImageUrl: resolveMediaUrl(media.heroImageUrl),
     theaters,
     about: ABOUT_CONTENT,
-    testimonials: TESTIMONIALS,
+    testimonials: reviewsData.reviews,
+    reviewsData,
   });
 });
 

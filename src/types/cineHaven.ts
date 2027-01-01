@@ -27,6 +27,12 @@ export interface BusinessInfo {
     city: string;
     state: string;
     pincode: string;
+    googleMapsUrl?: string;
+    googleMapsPlaceUrl?: string;
+    coordinates?: {
+      lat: number;
+      lng: number;
+    };
     googleMapsEmbedUrl: string;
   };
   assets: {
@@ -123,7 +129,18 @@ export interface Testimonial {
   name: string;
   location: string;
   quote: string;
+  rating?: number;
+  relativeTime?: string;
   avatarUrl?: string;
+  source?: 'google' | 'site';
+}
+
+export interface GoogleReviewsSnapshot {
+  source: 'google' | 'fallback';
+  rating: number;
+  reviewCountLabel: string;
+  reviews: Testimonial[];
+  mapsUrl: string;
 }
 
 export interface TermsSection {

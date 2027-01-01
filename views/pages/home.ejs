@@ -117,28 +117,57 @@
 
 <section class="section section-muted">
   <div class="container">
-    <div class="section-head">
-      <p class="eyebrow">Testimonials</p>
-      <h2>Our Happy Customers</h2>
-      <p class="lead">Loved by everyone who celebrates with us!</p>
+    <div class="section-head-row">
+      <div class="section-head" style="margin-bottom: 0;">
+        <p class="eyebrow">Google Reviews</p>
+        <h2>Our Happy Customers</h2>
+        <p class="lead">Loved by everyone who celebrates with us!</p>
+      </div>
+
+      <% if (typeof reviewsData !== 'undefined' && reviewsData) { %>
+        <div class="google-rating-pill">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+          </svg>
+          <div>
+            <strong><%= reviewsData.rating %> / 5.0</strong>
+            <span class="google-rating-stars" aria-hidden="true">★★★★★</span>
+            <small><%= reviewsData.reviewCountLabel %></small>
+          </div>
+        </div>
+      <% } %>
     </div>
 
     <div class="grid-3">
       <% testimonials.forEach((t) => { %>
+        <% const starsCount = Math.max(1, Math.min(5, t.rating || 5)); %>
         <blockquote class="card card-hover card-body quote-card">
           <div>
-            <div class="quote-stars" aria-hidden="true">★★★★★</div>
+            <div class="quote-stars" aria-label="<%= starsCount %> out of 5 stars"><%= '★'.repeat(starsCount) %><%= '☆'.repeat(5 - starsCount) %></div>
             <p class="quote-text" style="margin-top: 0.7rem;">&ldquo;<%= t.quote %>&rdquo;</p>
           </div>
           <footer class="quote-author">
-            <span class="quote-avatar" aria-hidden="true"><%= t.name.charAt(0) %></span>
+            <% if (t.avatarUrl) { %>
+              <img src="<%= t.avatarUrl %>" alt="<%= t.name %>" class="quote-avatar-img" referrerpolicy="no-referrer" loading="lazy">
+            <% } else { %>
+              <span class="quote-avatar" aria-hidden="true"><%= t.name.charAt(0) %></span>
+            <% } %>
             <div>
               <strong><%= t.name %></strong>
-              <span><%= t.location %></span>
+              <span><%= t.location %><%= t.source === 'google' ? ' • Google' : '' %></span>
             </div>
           </footer>
         </blockquote>
       <% }) %>
+    </div>
+
+    <div class="actions reviews-cta-row">
+      <a href="<%= business.address.googleMapsUrl || business.address.googleMapsPlaceUrl %>" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+        View All Google Reviews
+      </a>
     </div>
   </div>
 </section>

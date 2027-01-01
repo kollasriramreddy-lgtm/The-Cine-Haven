@@ -4,6 +4,7 @@ import { ABOUT_CONTENT, TERMS_INTRO, TERMS_SECTIONS, TESTIMONIALS } from '../dat
 import { MENU_CATEGORIES } from '../data/menu.js';
 import { PHOTOSHOOT_HERO } from '../data/photoshoots.js';
 import { getUserSession } from '../lib/auth.js';
+import { getGoogleReviewsSnapshot } from '../lib/googleReviews.js';
 import {
   getEffectiveBusinessInfo,
   getEffectiveGallery,
@@ -89,8 +90,9 @@ apiRouter.get('/about', (_req: Request, res: Response) => {
   res.json(ABOUT_CONTENT);
 });
 
-apiRouter.get('/testimonials', (_req: Request, res: Response) => {
-  res.json({ testimonials: TESTIMONIALS });
+apiRouter.get('/testimonials', async (_req: Request, res: Response) => {
+  const snapshot = await getGoogleReviewsSnapshot();
+  res.json({ ...snapshot, testimonials: snapshot.reviews });
 });
 
 apiRouter.get('/terms', (_req: Request, res: Response) => {

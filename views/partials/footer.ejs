@@ -9,7 +9,11 @@
           <span><%= business.name %></span>
         </div>
         <h3>Get in touch</h3>
-        <p><%= business.address.lines.join(' ') %></p>
+        <p>
+          <a href="<%= business.address.googleMapsUrl || '/contact-us' %>" target="_blank" rel="noopener noreferrer">
+            <%= business.address.lines.join(' ') %>
+          </a>
+        </p>
         <p>Email: <a href="mailto:<%= business.email %>"><%= business.email %></a></p>
         <p>Phone: <a href="tel:<%= business.phone %>"><%= business.phoneFormatted %></a></p>
         <p>Social: <%= business.socialHandle %></p>
