@@ -39,13 +39,13 @@ document.addEventListener('DOMContentLoaded', () => {
       const progress = docHeight > 0 ? Math.min(1, Math.max(0, scrollY / docHeight)) : 0;
       const isMobile = window.innerWidth <= 640;
 
-      const driftRange = isMobile ? 28 : 56;
+      const driftRange = isMobile ? 34 : 68;
       const yOffset = (progress - 0.5) * driftRange * -1;
-      const scale = 0.94 + progress * (isMobile ? 0.14 : 0.22);
-      const rotate = (progress - 0.5) * (isMobile ? 5 : 9);
+      const scale = 0.92 + progress * (isMobile ? 0.16 : 0.26);
+      const rotate = (progress - 0.5) * (isMobile ? 10 : 18);
       const wave = Math.sin(progress * Math.PI); // peaks smoothly mid-page
-      const opacity = 0.075 + wave * 0.06;
-      const blurPx = progress * 1.4;
+      const opacity = 0.13 + wave * 0.1;
+      const blurPx = progress * 0.8;
 
       bgLogoLayer.style.setProperty('--logo-y', `${yOffset.toFixed(2)}px`);
       bgLogoLayer.style.setProperty('--logo-scale', scale.toFixed(4));
