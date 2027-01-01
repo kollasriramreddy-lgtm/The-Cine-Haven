@@ -14,11 +14,6 @@
           <span>Signed in as <strong><%= currentUser.name %></strong> (<%= currentUser.email %>)</span>
           <a href="/logout">Sign out</a>
         </div>
-      <% } else { %>
-        <div class="signed-in-banner is-guest">
-          <span>Have a Google account?</span>
-          <a href="/login?next=/book">Sign in with Google to auto-fill &rarr;</a>
-        </div>
       <% } %>
       <form data-api-form="/api/bookings" class="stack-form" id="booking-form">
         <div class="form-row-2">

@@ -179,7 +179,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const date = dateInput instanceof HTMLInputElement ? dateInput.value : '';
     if (!slug || !date) {
       bookedRanges = [];
-      populateAutomatedSlots();
+      populateAutomatedSlots(null);
       return;
     }
     const myReq = ++availabilityReqId;
@@ -196,8 +196,9 @@ document.addEventListener('DOMContentLoaded', () => {
       if (myReq !== availabilityReqId) return;
       bookedRanges = [];
     }
-    const currentStart = customStartInput instanceof HTMLInputElement ? parseHHMM(customStartInput.value) : null;
-    populateAutomatedSlots(currentStart);
+    // Pass null so if the previously selected slot is now booked/overlapping,
+    // the dropdown auto-selects the next free slot instead of showing a false conflict error.
+    populateAutomatedSlots(null);
   };
 
   const populateAutomatedSlots = (preserveStartMinutes = null) => {
@@ -487,6 +488,11 @@ document.addEventListener('DOMContentLoaded', () => {
           body: JSON.stringify(payload),
         });
         const data = await res.json();
+
+        if (res.status === 401 && data.loginUrl) {
+          window.location.href = data.loginUrl;
+          return;
+        }
 
         if (!res.ok) {
           throw new Error(data.error || 'Submission failed.');

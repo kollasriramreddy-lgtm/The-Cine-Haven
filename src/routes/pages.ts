@@ -3,6 +3,7 @@ import { ADDON_CATEGORIES, ADDONS_INTRO } from '../data/addons.js';
 import { ABOUT_CONTENT, TERMS_INTRO, TERMS_SECTIONS, TESTIMONIALS } from '../data/content.js';
 import { MENU_CATEGORIES } from '../data/menu.js';
 import { PHOTOSHOOT_HERO } from '../data/photoshoots.js';
+import { getUserSession } from '../lib/auth.js';
 import {
   getEffectiveGallery,
   getEffectivePackages,
@@ -94,6 +95,13 @@ pagesRouter.get('/terms-conditions', (_req: Request, res: Response) => {
 });
 
 pagesRouter.get('/book', async (req: Request, res: Response) => {
+  // Require Google login before accessing the booking page
+  if (!getUserSession(req)) {
+    const nextPath = encodeURIComponent(req.originalUrl || '/book');
+    res.redirect(`/login?next=${nextPath}`);
+    return;
+  }
+
   const preselectedType = req.query.type === 'photoshoot' ? 'photoshoot' : 'theater';
   const preselectedItem = typeof req.query.item === 'string' ? req.query.item : '';
   const preselectedSlot = typeof req.query.slot === 'string' ? req.query.slot : '';

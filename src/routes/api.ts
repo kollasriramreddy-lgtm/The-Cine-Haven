@@ -3,6 +3,7 @@ import { ADDON_CATEGORIES, ADDONS_INTRO } from '../data/addons.js';
 import { ABOUT_CONTENT, TERMS_INTRO, TERMS_SECTIONS, TESTIMONIALS } from '../data/content.js';
 import { MENU_CATEGORIES } from '../data/menu.js';
 import { PHOTOSHOOT_HERO } from '../data/photoshoots.js';
+import { getUserSession } from '../lib/auth.js';
 import {
   getEffectiveBusinessInfo,
   getEffectiveGallery,
@@ -100,14 +101,24 @@ apiRouter.get('/terms', (_req: Request, res: Response) => {
 });
 
 apiRouter.post('/bookings', async (req: Request, res: Response) => {
+  const sessionUser = getUserSession(req);
+  if (!sessionUser) {
+    res.status(401).json({
+      error: 'Please sign in with Google to book a theatre.',
+      loginUrl: '/login?next=/book',
+    });
+    return;
+  }
+
   const body = (req.body ?? {}) as Record<string, unknown>;
   const bookingType =
     body.bookingType === 'photoshoot' ? 'photoshoot' : body.bookingType === 'theater' ? 'theater' : null;
   const itemSlug = typeof body.itemSlug === 'string' ? body.itemSlug.trim() : '';
   const preferredDate = typeof body.preferredDate === 'string' ? body.preferredDate.trim() : '';
-  const customerName = typeof body.customerName === 'string' ? body.customerName.trim() : '';
+  const customerName =
+    (typeof body.customerName === 'string' && body.customerName.trim()) || sessionUser.name;
   const phone = typeof body.phone === 'string' ? body.phone.trim() : '';
-  const email = typeof body.email === 'string' ? body.email.trim() : '';
+  const email = sessionUser.email;
 
   if (!bookingType || !itemSlug || !preferredDate || !customerName || !phone || !email) {
     res.status(400).json({
