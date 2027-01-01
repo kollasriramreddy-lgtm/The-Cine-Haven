@@ -449,6 +449,35 @@ document.addEventListener('DOMContentLoaded', () => {
     syncBookingFields();
   }
 
+  // 3b. Preset occasion pills on /book
+  const occasionInput = document.getElementById('occasionInput');
+  const occasionBtns = document.querySelectorAll('.occasion-preset-btn');
+  if (occasionInput instanceof HTMLInputElement && occasionBtns.length > 0) {
+    const syncOccasionPills = () => {
+      const val = occasionInput.value.trim().toLowerCase();
+      occasionBtns.forEach((btn) => {
+        const preset = (btn.dataset.occasion || '').toLowerCase();
+        btn.classList.toggle('is-active', Boolean(val) && preset === val);
+      });
+    };
+
+    occasionBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        occasionInput.value = btn.dataset.occasion || '';
+        syncOccasionPills();
+        occasionInput.focus();
+      });
+    });
+
+    occasionInput.addEventListener('input', syncOccasionPills);
+    if (bookingFormEl) {
+      bookingFormEl.addEventListener('reset', () => {
+        setTimeout(syncOccasionPills, 0);
+      });
+    }
+    syncOccasionPills();
+  }
+
   // 4. Relative API form handler (/api/contact, /api/newsletter, /api/bookings)
   const forms = document.querySelectorAll('form[data-api-form]');
   forms.forEach((form) => {

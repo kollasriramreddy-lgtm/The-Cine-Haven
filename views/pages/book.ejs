@@ -91,10 +91,17 @@
           </div>
         </div>
 
-        <label>
-          Occasion
-          <input type="text" name="occasion" placeholder="Birthday, Anniversary, Proposal, Baby Shoot...">
-        </label>
+        <div class="occasion-picker-panel">
+          <span class="slot-picker-label">Occasion</span>
+          <div class="preset-slots-grid" id="occasion-presets" role="group" aria-label="Preset occasions">
+            <% ['Birthday', 'Anniversary', 'Baby Shoot', 'Family Gathering', 'Friends Party', 'Movie Watch Party'].forEach((ev) => { %>
+              <button type="button" class="preset-slot-btn occasion-preset-btn" data-occasion="<%= ev %>">
+                <span><%= ev %></span>
+              </button>
+            <% }) %>
+          </div>
+          <input type="text" name="occasion" id="occasionInput" placeholder="Select a preset above or type your own occasion...">
+        </div>
 
         <fieldset>
           <legend>Optional Add-Ons</legend>

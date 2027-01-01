@@ -1243,6 +1243,11 @@ code {
   color: var(--text-muted);
 }
 
+.occasion-picker-panel {
+  display: grid;
+  gap: 0.65rem;
+}
+
 .inline-form {
   display: flex;
   gap: 0.55rem;
